@@ -4,13 +4,15 @@ import { auth } from "@/auth";
 import { transporter } from "@/lib/email";
 import { generateICS } from "@/lib/calendar";
 import { inviteEmail, cancellationEmail, feedbackFormEmail } from "@/lib/email-templates";
+import { getBaseUrl } from "@/lib/config";
+import { sanitizeHeaderValue } from "@/lib/html";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!session || session.user?.role !== "ADMIN") {
+  if (!session || session.user?.suspended || session.user?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
@@ -32,7 +34,8 @@ export async function POST(
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
-  const emails = event.registrations
+  const activeRegistrations = event.registrations.filter((reg) => !reg.user.suspended);
+  const emails = activeRegistrations
     .map((reg) => reg.user.email)
     .filter((email): email is string => !!email);
 
@@ -45,9 +48,9 @@ export async function POST(
       const icsData = generateICS(event);
       await transporter.sendMail({
         from: process.env.EMAIL_FROM,
-        to: "Undisclosed recipients",
+        to: process.env.EMAIL_FROM,
         bcc: emails,
-        subject: `Your Invite: ${event.title}`,
+        subject: sanitizeHeaderValue(`Your Invite: ${event.title}`),
         html: inviteEmail(event),
         icalEvent: {
           filename: "invite.ics",
@@ -55,34 +58,56 @@ export async function POST(
           content: icsData,
         },
       });
+      return NextResponse.json({ message: "Emails sent successfully", sent: emails.length, failed: 0 });
     } else if (type === "CANCEL") {
       await transporter.sendMail({
         from: process.env.EMAIL_FROM,
-        to: "Undisclosed recipients",
+        to: process.env.EMAIL_FROM,
         bcc: emails,
-        subject: `Cancelled: ${event.title}`,
+        subject: sanitizeHeaderValue(`Cancelled: ${event.title}`),
         html: cancellationEmail(event),
       });
+      return NextResponse.json({ message: "Emails sent successfully", sent: emails.length, failed: 0 });
     } else if (type === "FORM") {
-      const baseUrl = process.env.NEXTAUTH_URL || process.env.AUTH_URL || "http://localhost:3000";
-      for (const reg of event.registrations) {
-        if (!reg.user.email) continue;
-        const linkUrl = `${baseUrl}/event/${event.id}/feedback`;
-        await transporter.sendMail({
-          from: process.env.EMAIL_FROM,
-          to: reg.user.email,
-          subject: `Feedback Form: ${event.title}`,
-          html: feedbackFormEmail(event, linkUrl),
-        });
+      const baseUrl = getBaseUrl();
+      const linkUrl = `${baseUrl}/event/${event.id}/feedback`;
+      const html = feedbackFormEmail(event, linkUrl);
+      const subject = sanitizeHeaderValue(`Feedback Form: ${event.title}`);
+
+      const results = await Promise.allSettled(
+        emails.map((email) =>
+          transporter.sendMail({
+            from: process.env.EMAIL_FROM,
+            to: email,
+            subject,
+            html,
+          })
+        )
+      );
+
+      const sent = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.length - sent;
+
+      if (sent === 0 && failed > 0) {
+        return NextResponse.json(
+          { error: "Failed to send emails", sent, failed },
+          { status: 500 }
+        );
       }
+
+      return NextResponse.json({
+        message:
+          failed > 0
+            ? `Emails sent with ${failed} failure(s)`
+            : "Emails sent successfully",
+        sent,
+        failed,
+      });
     } else {
       return NextResponse.json({ error: "Invalid email type expected 'INVITE', 'CANCEL' or 'FORM'" }, { status: 400 });
     }
-
-    return NextResponse.json({ message: "Emails sent successfully" });
   } catch (error) {
     console.error("Email error:", error);
     return NextResponse.json({ error: "Failed to send emails" }, { status: 500 });
   }
 }
-

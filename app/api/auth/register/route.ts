@@ -2,28 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { validatePasswordRequirements } from "@/lib/password-utils";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
-    const { 
-      name, 
-      email, 
-      password, 
-      age, 
-      pronouns, 
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`register:${ip}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many registration attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
+
+    const {
+      name,
+      email,
+      password,
+      age,
+      pronouns,
       isOver18,
       contactEmail,
       phoneNumber,
       instagram,
-      discord
+      discord,
     } = await req.json();
 
-    if (!email || !password || !name) {
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+
+    if (!normalizedEmail || !password || !trimmedName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    if (!isOver18 || !age || Number(age) < 18) {
-      return NextResponse.json({ error: "You must be over 18 to register" }, { status: 400 });
+    const parsedAge = Number(age);
+    if (!isOver18 || !Number.isInteger(parsedAge) || parsedAge < 18 || parsedAge > 120) {
+      return NextResponse.json({ error: "You must be at least 18 years old to register" }, { status: 400 });
     }
 
     const hasContactMethod = contactEmail || phoneNumber || instagram || discord;
@@ -36,8 +50,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Password does not meet requirements" }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+      select: { id: true },
     });
 
     if (existingUser) {
@@ -48,20 +63,21 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.create({
       data: {
-        name,
-        email,
+        name: trimmedName,
+        email: normalizedEmail,
         password: hashedPassword,
         role: "REGISTRANT",
-        age: Number(age),
+        age: parsedAge,
         pronouns,
         contactEmail,
         phoneNumber,
         instagram,
-        discord
+        discord,
       },
+      select: { id: true, email: true },
     });
 
-    return NextResponse.json({ success: true, user: { id: user.id, email: user.email } });
+    return NextResponse.json({ success: true, user });
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

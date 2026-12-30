@@ -1,11 +1,15 @@
-export function formatEventTime(date: string | Date | number): string {
+export function formatEventTime(
+  date: string | Date | number,
+  timeZone?: string
+): string {
   const d = new Date(date);
   if (isNaN(d.getTime())) {
     return "Invalid Date";
   }
-  
-  const timeZone = process.env.NEXT_PUBLIC_TIMEZONE || "America/Los_Angeles";
-  
+
+  const env = process.env;
+  const tz = timeZone || env["NEXT_PUBLIC_TIMEZONE"] || "America/Los_Angeles";
+
   const formatted = d.toLocaleString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -13,8 +17,8 @@ export function formatEventTime(date: string | Date | number): string {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZone,
-    timeZoneName: "short"
+    timeZone: tz,
+    timeZoneName: "short",
   });
 
   return `${formatted}`;

@@ -10,6 +10,9 @@ export async function POST(req: NextRequest) {
   if (!session || !session.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (session.user.suspended) {
+    return NextResponse.json({ error: "Account suspended" }, { status: 403 });
+  }
 
   try {
     const { eventId } = await req.json();

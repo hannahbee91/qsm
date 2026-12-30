@@ -30,8 +30,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Token has expired" }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: verificationToken.identifier },
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: verificationToken.identifier, mode: "insensitive" } },
+      select: { id: true },
     });
 
     if (!user) {
@@ -40,14 +41,14 @@ export async function POST(req: NextRequest) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Update password and delete token
+    // Update password and delete all tokens for this identifier
     await prisma.$transaction([
       prisma.user.update({
-        where: { email: user.email! },
+        where: { id: user.id },
         data: { password: hashedPassword },
       }),
-      prisma.verificationToken.delete({
-        where: { token },
+      prisma.verificationToken.deleteMany({
+        where: { identifier: verificationToken.identifier },
       }),
     ]);
 

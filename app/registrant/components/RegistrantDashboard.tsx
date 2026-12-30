@@ -9,7 +9,17 @@ import { formatEventTime } from "@/lib/time-utils";
 type User = any;
 type Event = any;
 
-export default function RegistrantDashboard({ initialUser, initialEvents, pendingFeedback }: { initialUser: User, initialEvents: Event[], pendingFeedback: any[] }) {
+export default function RegistrantDashboard({
+  initialUser,
+  initialEvents,
+  pendingFeedback,
+  timeZone,
+}: {
+  initialUser: User;
+  initialEvents: Event[];
+  pendingFeedback: any[];
+  timeZone?: string;
+}) {
   const [user, setUser] = useState<User>(initialUser);
   const [events, setEvents] = useState<Event[]>(initialEvents);
   
@@ -131,13 +141,23 @@ export default function RegistrantDashboard({ initialUser, initialEvents, pendin
                   type="checkbox" 
                   checked={notifyNewEvents} 
                   onChange={async (e) => {
+                    const previousVal = notifyNewEvents;
                     const newVal = e.target.checked;
                     setNotifyNewEvents(newVal);
-                    await fetch('/api/users/me', {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ notifyNewEvents: newVal })
-                    });
+                    try {
+                      const res = await fetch('/api/users/me', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ notifyNewEvents: newVal })
+                      });
+                      if (!res.ok) {
+                        setNotifyNewEvents(previousVal);
+                        showAlert("Error", "Failed to update notification preference.");
+                      }
+                    } catch {
+                      setNotifyNewEvents(previousVal);
+                      showAlert("Error", "Error updating notification preference.");
+                    }
                   }}
                   style={{ width: '18px', height: '18px', accentColor: '#A66CFF' }}
                 />
@@ -169,7 +189,7 @@ export default function RegistrantDashboard({ initialUser, initialEvents, pendin
                 return (
                   <div key={event.id} style={{ border: "1px solid var(--color-border)", padding: "1rem", borderRadius: "var(--radius-sm)" }}>
                     <h3 style={{ margin: 0 }}>{event.title}</h3>
-                    <p style={{ color: "var(--color-text-muted)" }}>{formatEventTime(dateObj)}</p>
+                    <p style={{ color: "var(--color-text-muted)" }}>{formatEventTime(dateObj, timeZone)}</p>
                     <div className="mt-1">
                       {isRegistered ? (
                         <span style={{ color: "var(--color-success)", fontWeight: 500 }}>✓ Registered</span>
@@ -200,7 +220,7 @@ export default function RegistrantDashboard({ initialUser, initialEvents, pendin
                   <div key={event.id} className="responsive-flex-stack" style={{ border: "1px solid var(--color-border)", padding: "1rem", borderRadius: "var(--radius-sm)" }}>
                     <div>
                       <h3 style={{ margin: 0 }}>{event.title}</h3>
-                      <p style={{ color: "var(--color-text-muted)", fontSize: "0.9rem" }}>{formatEventTime(event.date)}</p>
+                      <p style={{ color: "var(--color-text-muted)", fontSize: "0.9rem" }}>{formatEventTime(event.date, timeZone)}</p>
                     </div>
                     <div>
                       {event.hasResponded ? (

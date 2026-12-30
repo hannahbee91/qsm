@@ -7,7 +7,15 @@ import { formatEventTime } from "@/lib/time-utils";
 
 type Event = any;
 
-export default function AdminDashboard({ initialEvents, currentUserId }: { initialEvents: Event[], currentUserId: string }) {
+export default function AdminDashboard({
+  initialEvents,
+  currentUserId,
+  timeZone,
+}: {
+  initialEvents: Event[];
+  currentUserId: string;
+  timeZone?: string;
+}) {
   const [events, setEvents] = useState<Event[]>(initialEvents);
   const [registrantsMap, setRegistrantsMap] = useState<Record<string, any[]>>({});
   
@@ -340,7 +348,7 @@ export default function AdminDashboard({ initialEvents, currentUserId }: { initi
                         </span>
                       </h3>
                       <p style={{ color: "var(--color-text-muted)", fontSize: '0.9rem' }}>
-                        {formatEventTime(event.date)} • {event._count.registrations} Registrants • {event.uniqueMatchResponses} Responses
+                        {formatEventTime(event.date, timeZone)} • {event._count.registrations} Registrants • {event.uniqueMatchResponses} Responses
                       </p>
                     </div>
                     <div>

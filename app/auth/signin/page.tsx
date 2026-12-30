@@ -14,18 +14,24 @@ function SignInContent() {
   const searchParams = useSearchParams();
   const [errorMsg, setErrorMsg] = useState<string | null>(searchParams.get("error") ? "Authentication failed. Please check your credentials." : null);
   const router = useRouter();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl =
+    rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
+      ? rawCallbackUrl
+      : "/";
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
     setErrorMsg(null);
-    
+    setEmail(trimmedEmail);
+
     setLoading(true);
     try {
-      const exists = await checkEmailExists(email);
+      const exists = await checkEmailExists(trimmedEmail);
       if (!exists) {
-        router.push(`/auth/signup?email=${encodeURIComponent(email)}`);
+        router.push(`/auth/signup?email=${encodeURIComponent(trimmedEmail)}`);
         return;
       }
       setStep("OPTIONS");
@@ -40,11 +46,17 @@ function SignInContent() {
     e.preventDefault();
     setErrorMsg(null);
     setLoading(true);
-    const res = await signIn("credentials", { email, password, callbackUrl, redirect: false });
+    const trimmedEmail = email.trim();
+    const res = await signIn("credentials", {
+      email: trimmedEmail,
+      password,
+      callbackUrl,
+      redirect: false,
+    });
     if (res?.error) {
       setErrorMsg("Incorrect password. Please try again.");
     } else if (res?.ok) {
-      window.location.href = res?.url || callbackUrl;
+      window.location.href = callbackUrl;
     }
     setLoading(false);
   };

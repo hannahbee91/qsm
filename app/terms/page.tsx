@@ -1,11 +1,14 @@
+import { getAppConfig } from "@/lib/config";
+
 export default function TermsAndConditionsPage() {
+  const { appName } = getAppConfig();
   return (
     <div className="flex flex-col items-center mt-4">
       <div className="card" style={{ maxWidth: '800px', width: '100%', padding: '2rem' }}>
         <h1 className="mb-4 text-center">Terms and Conditions</h1>
         
         <p className="mb-4">
-          These Terms and Conditions constitute a legally binding agreement made between you and {process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}, concerning your access to and use of this service.
+          These Terms and Conditions constitute a legally binding agreement made between you and {appName}, concerning your access to and use of this service.
         </p>
         
         <h2 className="mt-4 mb-2">1. Age Requirement</h2>

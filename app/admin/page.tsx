@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getAppConfig } from "@/lib/config";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import AdminDashboard from "./components/AdminDashboard";
@@ -7,9 +8,11 @@ import AdminDashboard from "./components/AdminDashboard";
 export default async function AdminPage() {
   const session = await auth();
 
-  if (!session || !session.user || session.user.role !== "ADMIN") {
+  if (!session || !session.user || session.user.suspended || session.user.role !== "ADMIN") {
     redirect("/"); // Not authorized
   }
+
+  const { timeZone } = getAppConfig();
 
   const events = await prisma.event.findMany({
     orderBy: { date: "desc" },
@@ -45,7 +48,11 @@ export default async function AdminPage() {
           </Link>
         </div>
       </div>
-      <AdminDashboard initialEvents={eventsWithUniqueCounts} currentUserId={session.user!.id} />
+      <AdminDashboard
+        initialEvents={eventsWithUniqueCounts}
+        currentUserId={session.user!.id}
+        timeZone={timeZone}
+      />
     </div>
   );
 }

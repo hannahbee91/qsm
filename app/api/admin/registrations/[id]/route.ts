@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
-  if (!session || session.user?.role !== "ADMIN") {
+  if (!session || session.user?.suspended || session.user?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 

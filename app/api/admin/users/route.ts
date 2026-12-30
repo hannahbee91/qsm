@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
+import { validatePasswordRequirements } from "@/lib/password-utils";
+import { ADMIN_USER_SELECT } from "@/lib/user-select";
 
 export async function GET() {
   const session = await auth();
-  if (!session || session.user?.role !== "ADMIN") {
+  if (!session || session.user?.suspended || session.user?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
@@ -13,17 +15,7 @@ export async function GET() {
     const users = await prisma.user.findMany({
       orderBy: { name: "asc" },
       select: {
-        id: true,
-        name: true,
-        email: true,
-        age: true,
-        pronouns: true,
-        role: true,
-        suspended: true,
-        contactEmail: true,
-        phoneNumber: true,
-        instagram: true,
-        discord: true,
+        ...ADMIN_USER_SELECT,
         _count: { select: { registrations: true } },
       },
     });
@@ -37,19 +29,27 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  if (!session || session.user?.role !== "ADMIN") {
+  if (!session || session.user?.suspended || session.user?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
   try {
     const { name, email, password } = await req.json();
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const trimmedName = typeof name === "string" ? name.trim() : "";
 
-    if (!email || !password || !name) {
+    if (!normalizedEmail || !password || !trimmedName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const passwordValidation = validatePasswordRequirements(password);
+    if (!passwordValidation.isValid) {
+      return NextResponse.json({ error: "Password does not meet requirements" }, { status: 400 });
+    }
+
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+      select: { id: true },
     });
 
     if (existingUser) {
@@ -60,14 +60,15 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.create({
       data: {
-        name,
-        email,
+        name: trimmedName,
+        email: normalizedEmail,
         password: hashedPassword,
         role: "ADMIN",
       },
+      select: { id: true, email: true },
     });
 
-    return NextResponse.json({ success: true, user: { id: user.id, email: user.email } });
+    return NextResponse.json({ success: true, user });
   } catch (error) {
     console.error("Admin creation error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

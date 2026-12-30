@@ -342,6 +342,11 @@ Resources:
       TaskDefinition: !Ref EcsTaskDefinition
       LaunchType: FARGATE
       DesiredCount: 1
+      # Stop the existing task before starting a replacement so two Postgres
+      # containers never mount the same EFS data directory concurrently.
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
       NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: ENABLED

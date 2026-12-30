@@ -1,11 +1,14 @@
+import { getAppConfig } from "@/lib/config";
+
 export default function PrivacyPolicyPage() {
+  const { appName } = getAppConfig();
   return (
     <div className="flex flex-col items-center mt-4">
       <div className="card" style={{ maxWidth: '800px', width: '100%', padding: '2rem' }}>
         <h1 className="mb-4 text-center">Privacy Policy</h1>
         
         <p className="mb-4">
-          Welcome to {process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}. We are committed to protecting your personal information and your right to privacy.
+          Welcome to {appName}. We are committed to protecting your personal information and your right to privacy.
         </p>
         
         <h2 className="mt-4 mb-2">1. Information We Collect</h2>

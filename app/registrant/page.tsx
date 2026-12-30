@@ -1,5 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getAppConfig } from "@/lib/config";
+import { USER_SELF_SELECT } from "@/lib/user-select";
 import { redirect } from "next/navigation";
 import RegistrantDashboard from "./components/RegistrantDashboard";
 
@@ -10,20 +12,23 @@ export default async function RegistrantPage() {
     redirect("/api/auth/signin");
   }
 
-  // Reload full user profile
+  const { appName, timeZone } = getAppConfig();
+
+  // Reload user profile without password hash
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id }
+    where: { id: session.user.id },
+    select: USER_SELF_SELECT,
   });
 
   if (!user) {
     return <div>User not found.</div>;
   }
-  
+
   if (user.suspended) {
     return (
       <div className="card" style={{ maxWidth: '600px', margin: '2rem auto', textAlign: 'center' }}>
         <h2 style={{ color: 'var(--color-error)' }}>Account Suspended</h2>
-        <p>Your account has been suspended from {process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}. Please contact support.</p>
+        <p>Your account has been suspended from {appName}. Please contact support.</p>
       </div>
     );
   }
@@ -67,7 +72,12 @@ export default async function RegistrantPage() {
   return (
     <div>
       <h1 className="mb-4">Welcome, <span className="rainbow-text">{user.name || "friend"}</span>!</h1>
-      <RegistrantDashboard initialUser={user} initialEvents={events} pendingFeedback={pendingFeedback} />
+      <RegistrantDashboard
+        initialUser={user}
+        initialEvents={events}
+        pendingFeedback={pendingFeedback}
+        timeZone={timeZone}
+      />
     </div>
   );
 }

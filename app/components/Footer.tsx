@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { getAppConfig } from "@/lib/config";
 
 export function Footer() {
+  const { appName, kofiUsername } = getAppConfig();
   return (
     <footer style={{
       marginTop: "auto",
@@ -26,10 +28,10 @@ export function Footer() {
           Support
         </Link>
       </div>
-      
+
       <div>
         <a
-          href={`https://ko-fi.com/${process.env.NEXT_PUBLIC_KO_FI_USERNAME || "hannahbee91"}`}
+          href={`https://ko-fi.com/${encodeURIComponent(kofiUsername)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-outline"
@@ -40,7 +42,7 @@ export function Footer() {
       </div>
 
       <div style={{ fontSize: "0.8rem", color: "var(--color-border)" }}>
-        &copy; {new Date().getFullYear()} {process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}. All rights reserved.
+        &copy; {new Date().getFullYear()} {appName}. All rights reserved.
       </div>
     </footer>
   );

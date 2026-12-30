@@ -1,22 +1,50 @@
 import { Event } from '@prisma/client';
+import { getAppConfig } from './config';
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function formatIcsTimestamp(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
 
 export function generateICS(event: Event): string {
+  const { appName } = getAppConfig();
+  const dtStamp = formatIcsTimestamp(new Date());
   // Rough 1 hour duration.
-  const dtStart = event.date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const dtStart = formatIcsTimestamp(event.date);
   const endDate = new Date(event.date.getTime() + 60 * 60 * 1000);
-  const dtEnd = endDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const locationLine = event.address ? `\nLOCATION:${event.address}` : '';
+  const dtEnd = formatIcsTimestamp(endDate);
 
-  return `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//${process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}//Speed Meet//EN
-CALSCALE:GREGORIAN
-BEGIN:VEVENT
-SUMMARY:${process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}: ${event.title}
-DTSTART:${dtStart}
-DTEND:${dtEnd}${locationLine}
-DESCRIPTION:Speed meet event for ${process.env.NEXT_PUBLIC_APP_NAME || "Queer Speed Meet"}!\n\n${event.address ? `Location: ${event.address}` : ''}
-STATUS:CONFIRMED
-END:VEVENT
-END:VCALENDAR`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:-//${escapeIcsText(appName)}//Speed Meet//EN`,
+    'CALSCALE:GREGORIAN',
+    'METHOD:REQUEST',
+    'BEGIN:VEVENT',
+    `UID:${escapeIcsText(event.id)}@qsm`,
+    `DTSTAMP:${dtStamp}`,
+    `SUMMARY:${escapeIcsText(`${appName}: ${event.title}`)}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+  ];
+
+  if (event.address) {
+    lines.push(`LOCATION:${escapeIcsText(event.address)}`);
+  }
+
+  const descriptionParts = [`Speed meet event for ${appName}!`];
+  if (event.address) {
+    descriptionParts.push('', `Location: ${event.address}`);
+  }
+  lines.push(`DESCRIPTION:${escapeIcsText(descriptionParts.join('\n'))}`);
+  lines.push('STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR');
+
+  return lines.join('\r\n');
 }

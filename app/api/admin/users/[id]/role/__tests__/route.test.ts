@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import { PATCH } from '../route';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
+import { ADMIN_USER_SELECT } from '@/lib/user-select';
 
 jest.mock('@/auth', () => ({
   auth: jest.fn(),
@@ -39,6 +40,18 @@ describe('PATCH /api/admin/users/[id]/role', () => {
 
   it('fails if the user is not an ADMIN', async () => {
     (auth as jest.Mock).mockResolvedValue({ user: { id: '2', role: 'REGISTRANT' } });
+
+    const req = new NextRequest('http://localhost:3000/api/admin/users/1/role', {
+      method: 'PATCH',
+      body: JSON.stringify({ role: 'ADMIN' }),
+    });
+
+    const res = await PATCH(req, { params: Promise.resolve({ id: '1' }) });
+    expect(res.status).toBe(403);
+  });
+
+  it('fails if the admin account is suspended', async () => {
+    (auth as jest.Mock).mockResolvedValue({ user: { id: '2', role: 'ADMIN', suspended: true } });
 
     const req = new NextRequest('http://localhost:3000/api/admin/users/1/role', {
       method: 'PATCH',
@@ -95,6 +108,7 @@ describe('PATCH /api/admin/users/[id]/role', () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: '1' },
       data: { role: 'ADMIN' },
+      select: ADMIN_USER_SELECT,
     });
     expect(json).toEqual(mockUpdatedUser);
   });
