@@ -5,19 +5,37 @@ import { useModal } from "@/app/components/ModalProvider";
 import { ResponsiveTabs } from "@/app/components/ResponsiveTabs";
 import { formatEventTime } from "@/lib/time-utils";
 
-type Event = any;
+interface AdminEvent {
+  id: string;
+  title: string;
+  date: Date | string;
+  address: string | null;
+  status: string;
+  _count: { registrations: number };
+  uniqueMatchResponses: number;
+}
+
+interface EventRegistration {
+  id: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    suspended: boolean;
+  };
+}
 
 export default function AdminDashboard({
   initialEvents,
   currentUserId,
   timeZone,
 }: {
-  initialEvents: Event[];
+  initialEvents: AdminEvent[];
   currentUserId: string;
   timeZone?: string;
 }) {
-  const [events, setEvents] = useState<Event[]>(initialEvents);
-  const [registrantsMap, setRegistrantsMap] = useState<Record<string, any[]>>({});
+  const [events, setEvents] = useState<AdminEvent[]>(initialEvents);
+  const [registrantsMap, setRegistrantsMap] = useState<Record<string, EventRegistration[]>>({});
   
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventDate, setNewEventDate] = useState("");
@@ -35,7 +53,7 @@ export default function AdminDashboard({
   const fetchRegistrants = async (eventId: string) => {
     const res = await fetch(`/api/admin/events/${eventId}/registrants`);
     if (res.ok) {
-        const data = await res.json();
+        const data: EventRegistration[] = await res.json();
         setRegistrantsMap(prev => ({ ...prev, [eventId]: data }));
     }
   };
@@ -48,13 +66,6 @@ export default function AdminDashboard({
       if (!registrantsMap[eventId]) {
         fetchRegistrants(eventId);
       }
-    }
-  };
-
-  const refreshEvents = async () => {
-    const res = await fetch("/api/events");
-    if (res.ok) {
-      setEvents(await res.json());
     }
   };
 

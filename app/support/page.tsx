@@ -32,8 +32,8 @@ export default function SupportPage() {
       setEmail("");
       setMessage("");
       setWebsite("");
-    } catch (err: any) {
-      setErrorMsg(err.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to send message");
       setStatus("error");
     }
   };
@@ -44,7 +44,7 @@ export default function SupportPage() {
         <h1 className="mb-4 text-center">Contact Support</h1>
 
         <p className="mb-4 text-center">
-          Have an issue or a question? Send us a message and we'll get back to you as soon as possible.
+          Have an issue or a question? Send us a message and we&apos;ll get back to you as soon as possible.
         </p>
 
         {status === "success" ? (

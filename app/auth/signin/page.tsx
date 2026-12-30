@@ -120,7 +120,7 @@ function SignInContent() {
         
         {step === "EMAIL" && (
           <div className="mt-4" style={{ fontSize: "0.9rem", color: "var(--color-text-muted)" }}>
-            Don't have an account? <Link href="/auth/signup" style={{ color: "var(--color-honey-dark)", textDecoration: "underline" }}>Sign Up</Link>
+            Don&apos;t have an account? <Link href="/auth/signup" style={{ color: "var(--color-honey-dark)", textDecoration: "underline" }}>Sign Up</Link>
           </div>
         )}
       </div>

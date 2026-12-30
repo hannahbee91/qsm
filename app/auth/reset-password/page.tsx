@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { validatePasswordRequirements, PasswordValidationResult } from "@/lib/password-utils";
 import { PasswordRequirements } from "@/components/PasswordRequirements";
@@ -65,9 +65,9 @@ function ResetPasswordForm() {
 
       setStatus("success");
       setMessage(data.message || "Your password has been reset successfully.");
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setMessage(err.message);
+      setMessage(err instanceof Error ? err.message : "Failed to reset password.");
     }
   };
 

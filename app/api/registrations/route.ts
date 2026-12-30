@@ -50,9 +50,14 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(registration, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Unique constraint failed = already registered
-    if (error.code === 'P2002') {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
       return NextResponse.json({ error: "Already registered for this event" }, { status: 400 });
     }
     return NextResponse.json({ error: "Failed to register" }, { status: 500 });

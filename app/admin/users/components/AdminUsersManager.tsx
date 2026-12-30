@@ -26,13 +26,6 @@ export default function AdminUsersManager({ initialUsers, currentUserId }: { ini
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const { showAlert, showConfirm } = useModal();
 
-  const refreshUsers = async () => {
-    const res = await fetch("/api/admin/users");
-    if (res.ok) {
-      setUsers(await res.json());
-    }
-  };
-
   const handleSuspendUser = (userId: string, currentStatus: boolean) => {
     showConfirm("Confirm", `Are you sure you want to ${currentStatus ? "unsuspend" : "suspend"} this user?`, async () => {
       try {
@@ -110,7 +103,7 @@ export default function AdminUsersManager({ initialUsers, currentUserId }: { ini
             <select
               className="form-input"
               value={filter}
-              onChange={(e) => setFilter(e.target.value as any)}
+              onChange={(e) => setFilter(e.target.value as "all" | "active" | "suspended")}
               style={{ padding: "0.4rem 0.75rem", fontSize: "0.9rem" }}
             >
               <option value="all">All Users</option>

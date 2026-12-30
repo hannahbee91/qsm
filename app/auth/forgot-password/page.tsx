@@ -28,9 +28,9 @@ export default function ForgotPasswordPage() {
 
       setStatus("success");
       setMessage(data.message || "If an account exists, a reset link has been sent.");
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setMessage(err.message);
+      setMessage(err instanceof Error ? err.message : "Failed to submit request.");
     }
   };
 
@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
       <div className="rainbow-border card" style={{ maxWidth: '400px', width: '100%', padding: '2rem' }}>
         <h2 className="mb-4">Reset Password</h2>
         <p className="mb-6 text-sm" style={{ color: "var(--color-text-muted)" }}>
-          Enter your email address and we'll send you a link to reset your password.
+          Enter your email address and we&apos;ll send you a link to reset your password.
         </p>
 
         {status === "success" ? (

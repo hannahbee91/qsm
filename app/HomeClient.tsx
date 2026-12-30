@@ -36,7 +36,7 @@ export function HomeClient({ appName }: { appName: string }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             <div>
               <h3 style={{ color: 'var(--color-honey-dark)', marginBottom: '0.5rem' }}>Authentic Connections</h3>
-              <p style={{ color: 'var(--color-text-muted)' }}>Meet real people in your area looking for exactly what you're looking for.</p>
+              <p style={{ color: 'var(--color-text-muted)' }}>Meet real people in your area looking for exactly what you&apos;re looking for.</p>
             </div>
             <div>
               <h3 style={{ color: 'var(--color-lavender-dark)', marginBottom: '0.5rem' }}>Inclusive Space</h3>

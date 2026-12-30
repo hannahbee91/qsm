@@ -55,8 +55,8 @@ export default function SetupForm() {
       }
 
       window.location.href = "/admin";
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create admin");
       setLoading(false);
     }
   };

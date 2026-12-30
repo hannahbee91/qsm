@@ -89,7 +89,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ id: s
     <div className="card" style={{ maxWidth: '800px', margin: '0 auto' }}>
       <h1 className="rainbow-text mb-2 text-center">{event.title} Feedback</h1>
       <p className="text-center mb-4 text-muted">
-        Select the categories you'd be interested in for each person you met.
+        Select the categories you&apos;d be interested in for each person you met.
         Matches are mutually calculated and contact info is only shared on a match.
       </p>
       <FeedbackForm

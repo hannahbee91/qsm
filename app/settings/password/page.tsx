@@ -60,9 +60,9 @@ function ChangePasswordForm() {
       showAlert("Success", data.message || "Password changed successfully.", () => {
         router.back();
       });
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setMessage(err.message);
+      setMessage(err instanceof Error ? err.message : "Failed to change password.");
     }
   };
 

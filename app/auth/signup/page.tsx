@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { validatePasswordRequirements, PasswordValidationResult } from "@/lib/password-utils";
@@ -82,8 +82,8 @@ function SignUpContent() {
       }
 
       window.location.href = "/registrant";
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to register");
       setLoading(false);
     }
   };

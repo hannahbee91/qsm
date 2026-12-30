@@ -6,8 +6,29 @@ import Link from "next/link";
 import { ResponsiveTabs } from "@/app/components/ResponsiveTabs";
 import { formatEventTime } from "@/lib/time-utils";
 
-type User = any;
-type Event = any;
+interface RegistrantUser {
+  id: string;
+  name: string | null;
+  age: number | null;
+  pronouns: string | null;
+  contactEmail: string | null;
+  phoneNumber: string | null;
+  instagram: string | null;
+  discord: string | null;
+  notifyNewEvents?: boolean;
+}
+
+interface RegistrantEvent {
+  id: string;
+  title: string;
+  date: Date | string;
+  status: string;
+  registrations?: { userId: string }[];
+}
+
+interface PendingFeedbackEvent extends RegistrantEvent {
+  hasResponded: boolean;
+}
 
 export default function RegistrantDashboard({
   initialUser,
@@ -15,13 +36,13 @@ export default function RegistrantDashboard({
   pendingFeedback,
   timeZone,
 }: {
-  initialUser: User;
-  initialEvents: Event[];
-  pendingFeedback: any[];
+  initialUser: RegistrantUser;
+  initialEvents: RegistrantEvent[];
+  pendingFeedback: PendingFeedbackEvent[];
   timeZone?: string;
 }) {
-  const [user, setUser] = useState<User>(initialUser);
-  const [events, setEvents] = useState<Event[]>(initialEvents);
+  const [user, setUser] = useState<RegistrantUser>(initialUser);
+  const [events, setEvents] = useState<RegistrantEvent[]>(initialEvents);
   
   const [saving, setSaving] = useState(false);
   const [registering, setRegistering] = useState<string | null>(null);
@@ -184,7 +205,7 @@ export default function RegistrantDashboard({
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {events.filter(e => e.status === "UPCOMING").map(event => {
                 const dateObj = new Date(event.date);
-                const isRegistered = event.registrations && event.registrations.some((r: any) => r.userId === user.id);
+                const isRegistered = event.registrations && event.registrations.some((r) => r.userId === user.id);
                 
                 return (
                   <div key={event.id} style={{ border: "1px solid var(--color-border)", padding: "1rem", borderRadius: "var(--radius-sm)" }}>
